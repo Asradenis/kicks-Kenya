@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kicks Kenya - Sell Shoes</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+  body{background:#f5f5f5}
+  header{background:#111;color:#fff;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+  header h1{font-size:22px} header h1 span{color:#ff6b00}
+  #cartBtn{background:#ff6b00;color:#fff;border:none;padding:10px 18px;border-radius:20px;cursor:pointer;font-weight:bold}
+  .hero{background:#111;color:#fff;text-align:center;padding:50px 20px}
+  .hero h2{font-size:32px} .hero p{margin:10px 0;color:#ccc}
+  .hero button{background:#ff6b00;color:#fff;border:none;padding:12px 25px;border-radius:25px;font-size:16px;cursor:pointer;margin-top:10px}
+  .filters{text-align:center;padding:20px}
+  .filters button{padding:8px 18px;margin:5px;border:1px solid #ddd;background:#fff;border-radius:20px;cursor:pointer}
+  .filters button.active{background:#111;color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px;padding:0 20px 40px;max-width:1100px;margin:auto}
+  .card{background:#fff;border-radius:15px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+  .card img{width:100%;height:180px;object-fit:cover}
+  .card-body{padding:15px}
+  .card-body h3{font-size:17px}
+  .card-body p{color:#777;font-size:13px;margin:5px 0}
+  .price{font-weight:bold;font-size:18px;color:#ff6b00}
+  .card-body button{width:100%;margin-top:10px;background:#111;color:#fff;border:none;padding:10px;border-radius:10px;cursor:pointer}
+  .card-body button:hover{background:#ff6b00}
+  /* Cart Drawer */
+  #cartDrawer{position:fixed;right:-400px;top:0;width:350px;max-width:90%;height:100%;background:#fff;box-shadow:-5px 0 15px rgba(0,0,0,.2);padding:20px;transition:.3s;z-index:20;overflow-y:auto}
+  #cartDrawer.open{right:0}
+  .cart-item{display:flex;gap:10px;margin:15px 0;border-bottom:1px solid #eee;padding-bottom:10px}
+  .cart-item img{width:60px;height:60px;object-fit:cover;border-radius:10px}
+  .cart-item button{background:red;color:#fff;border:none;padding:3px 8px;border-radius:5px;cursor:pointer}
+  #checkoutBtn{width:100%;background:#25D366;color:#fff;border:none;padding:13px;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer;margin-top:15px}
+  #closeCart{float:right;cursor:pointer;font-size:20px}
+  footer{text-align:center;padding:20px;color:#777}
+  @media(max-width:500px){.hero h2{font-size:26px}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>KICKS<span> KENYA</span></h1>
+  <button id="cartBtn" onclick="toggleCart()">🛒 Cart (<span id="cartCount">0</span>)</button>
+</header>
+
+<div class="hero">
+  <h2>Step Up Your Style 👟</h2>
+  <p>Best shoes in Thika • Delivery countrywide • Pay on Delivery</p>
+  <button onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">Shop Now</button>
+</div>
+
+<div class="filters">
+  <button class="active" onclick="filterShoes('all',this)">All</button>
+  <button onclick="filterShoes('Sneakers',this)">Sneakers</button>
+  <button onclick="filterShoes('Running',this)">Running</button>
+  <button onclick="filterShoes('Official',this)">Official</button>
+</div>
+
+<div class="grid" id="shop"></div>
+
+<div id="cartDrawer">
+  <span id="closeCart" onclick="toggleCart()">✖️</span>
+  <h2>Your Cart</h2>
+  <div id="cartItems"></div>
+  <h3>Total: KSh <span id="total">0</span></h3>
+  <button id="checkoutBtn" onclick="checkout()">Order via WhatsApp</button>
+  <p style="font-size:12px;color:#777;margin-top:10px">Change the phone number in the code to yours.</p>
+</div>
+
+<footer>Made in Thika • Kicks Kenya © 2026</footer>
+
+<script>
+const shoes = [
+  {id:1, name:"Nike Air Force 1", cat:"Sneakers", price:3500, img:"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500"},
+  {id:2, name:"Adidas Runner", cat:"Running", price:4200, img:"https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=500"},
+  {id:3, name:"Jordan High", cat:"Sneakers", price:5500, img:"https://images.unsplash.com/photo-1552346154-21d32810aba3?w=500"},
+  {id:4, name:"Loafer Official", cat:"Official", price:3000, img:"https://images.unsplash.com/photo-1614252369475-531eba835eb1?w=500"},
+  {id:5, name:"Vans Old Skool", cat:"Sneakers", price:2800, img:"https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?w=500"},
+  {id:6, name:"Puma Sport", cat:"Running", price:3800, img:"https://images.unsplash.com/photo-1608231387042-66d1773070a5?w=500"},
+];
+
+let cart = [];
+let currentFilter = 'all';
+
+function render(){
+  const shop = document.getElementById('shop');
+  shop.innerHTML = '';
+  shoes.filter(s => currentFilter==='all' || s.cat===currentFilter).forEach(s=>{
+    shop.innerHTML += `
+      <div class="card">
+        <img src="${s.img}">
+        <div class="card-body">
+          <h3>${s.name}</h3>
+          <p>${s.cat} • In Stock</p>
+          <div class="price">KSh ${s.price.toLocaleString()}</div>
+          <button onclick="addToCart(${s.id})">Add to Cart</button>
+        </div>
+      </div>`;
+  });
+}
+
+function filterShoes(cat, btn){
+  currentFilter = cat;
+  document.querySelectorAll('.filters button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function addToCart(id){
+  cart.push(shoes.find(s=>s.id===id));
+  updateCart();
+  alert('Added to cart ✅');
+}
+
+function updateCart(){
+  document.getElementById('cartCount').
